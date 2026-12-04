@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>声音地图 · 打卡测试</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(160deg, #1a1a2e 0%, #16213e 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #eee;
+    }
+    main { text-align: center; padding: 24px; max-width: 420px; }
+    h1 { font-size: 1.5rem; margin-bottom: 12px; }
+    p.sub { color: #9aa4b2; font-size: 0.9rem; margin-bottom: 40px; line-height: 1.7; }
+    #checkinBtn {
+      width: 100%;
+      padding: 22px 0;
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #fff;
+      background: linear-gradient(135deg, #e94560, #0f3460);
+      border: none;
+      border-radius: 16px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(233, 69, 96, 0.35);
+      transition: transform 0.1s, opacity 0.2s;
+    }
+    #checkinBtn:active { transform: scale(0.97); }
+    #checkinBtn:disabled { opacity: 0.5; cursor: wait; }
+    #status { margin-top: 20px; color: #9aa4b2; font-size: 0.9rem; min-height: 1.2em; }
+  </style>
+  <!-- 1. 引入 Supabase 官方 JS 库（v2） -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <main>
+    <h1>🎧 声音地图 · 打卡测试</h1>
+    <p class="sub">点击下方按钮，模拟一次「停留满 3 分钟」的打卡，<br>往 collects 表写入一条测试数据。</p>
+
+    <!-- 2. 大按钮 -->
+    <button id="checkinBtn">模拟打卡触发</button>
+    <p id="status"></p>
+  </main>
+
+  <script>
+        // ===== 3. 只需要修改下面两行配置 =====
+    const SUPABASE_URL = "SUPABASE_URL";
+    const SUPABASE_PUBLISHABLE_KEY = "Publishable Key";
+    // ====================================
+
+    // 这里把变量名改成 db，避免和全局的 supabase 冲突
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const btn = document.getElementById("checkinBtn");
+    const statusEl = document.getElementById("status");
+
+    function makeId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+        const r = (Math.random() * 16) | 0;
+        return (c === "x" ? r : (r & 0x3) | 0x8).toString(16);
+      });
+    }
+
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      statusEl.textContent = "正在写入…";
+
+      // 这里用 db 来代替 supabase
+      const { data, error } = await db
+        .from("collects")
+        .insert({
+          user_id: makeId(),
+          sound_id: makeId(),
+          dwell_s: 180
+        })
+        .select();
+
+      btn.disabled = false;
+
+      if (error) {
+        statusEl.textContent = "写入失败 ✘";
+        alert("❌ 插入失败：\n" + error.message + "\n请检查 F12 控制台报错。");
+      } else {
+        statusEl.textContent = "打卡成功 ✔ 已写入 collects 表";
+        alert("✅ 插入成功！返回的数据：\n\n" + JSON.stringify(data, null, 2));
+      }
